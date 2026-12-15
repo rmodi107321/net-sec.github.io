@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network and Security Fundamentals: slides</title>
+<style>
+:root{
+  --bg:#f1f5fa; --ink:#10233f; --soft:#52657f; --line:#9db0c8; --tile:#ffffff; --zone:#e2eaf4;
+  --blue:#1d5fd1; --red:#d3363c; --green:#11845b; --data:#ffb81c; --on:#ffffff;
+  --font:"Avenir Next","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --u:min(1vw,1.78vh);
+}
+body.dark{
+  --bg:#101a2c; --ink:#f3f6fb; --soft:#a9b8cf; --line:#566985; --tile:#1b2942; --zone:#17233a;
+  --blue:#6ea4ff; --red:#ff6b6b; --green:#42d196; --on:#101a2c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);transition:background .5s,color .5s;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+h1{margin:0;padding:calc(var(--u)*2.6) calc(var(--u)*4) 0;font-size:calc(var(--u)*4.2);line-height:1.1;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+body.cover h1{font-size:calc(var(--u)*7);max-width:12em;padding-top:calc(var(--u)*5)}
+#stage{position:relative;min-height:0;padding:calc(var(--u)*1) calc(var(--u)*3)}
+#stage svg.scene{display:block;width:100%;height:100%;overflow:visible}
+
+/* scene parts */
+.scene text{font-family:var(--font);fill:var(--ink);text-anchor:middle;font-size:28px;font-weight:600}
+.scene .sub,.scene .mono{font-family:var(--mono);font-size:23px;font-weight:500}
+.scene .sub{fill:var(--soft)}
+.scene .big{font-size:40px;font-weight:700}
+.scene .left{text-anchor:start}
+.el{transition:opacity .35s}
+.off{opacity:0!important;pointer-events:none}
+.tile{fill:var(--tile);stroke:var(--line);stroke-width:3;transition:fill .35s,stroke .35s}
+.ico{color:var(--ink);transition:color .35s}
+.node.hot .tile{stroke:var(--blue);stroke-width:7}.node.hot .ico{color:var(--blue)}
+.node.bad .tile{stroke:var(--red);stroke-width:7}.node.bad .ico{color:var(--red)}
+.node.good .tile{stroke:var(--green);stroke-width:7}.node.good .ico{color:var(--green)}
+.node.dim{opacity:.3}
+.wire{fill:none;stroke:var(--line);stroke-width:5;stroke-linecap:round;transition:opacity .35s,stroke .35s}
+.wire.dash{stroke-dasharray:4 14}
+.wire.good{stroke:var(--green)}.wire.bad{stroke:var(--red)}.wire.hot{stroke:var(--blue)}
+.zone{fill:var(--zone);stroke:var(--line);stroke-width:2}
+.pkt rect{fill:var(--data)}
+.pkt text{font-family:var(--mono);font-size:24px;font-weight:700;fill:#10233f}
+.pkt.bad rect{fill:var(--red)}.pkt.good rect{fill:var(--green)}.pkt.hot rect{fill:var(--blue)}
+.pkt.bad text,.pkt.good text,.pkt.hot text{fill:var(--on)}
+.t-bad{fill:var(--red)!important}.t-good{fill:var(--green)!important}.t-hot{fill:var(--blue)!important}
+.mark circle{fill:var(--green)}.mark path{fill:none;stroke:var(--on);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.mark.no circle{fill:var(--red)}
+.door{fill:var(--tile);stroke:var(--ink);stroke-width:4;transition:fill .3s,stroke .3s}
+.door.open{fill:var(--green);stroke:var(--green)}.door.shut{fill:var(--red);stroke:var(--red)}
+.tunnel{fill:var(--green);opacity:.28;transition:opacity .35s}
+.chip rect{fill:var(--tile);stroke:var(--line);stroke-width:3;transition:.3s}
+.chip.on rect{fill:var(--blue);stroke:var(--blue)}.chip.on text{fill:var(--on)}
+.panel{fill:var(--tile);stroke:var(--line);stroke-width:3;transition:stroke .35s}
+
+/* phishing slide */
+.phish{height:100%;display:grid;grid-template-columns:1.55fr 1fr;gap:calc(var(--u)*4);align-items:center;padding:0 calc(var(--u)*1)}
+.mail{background:#fff;color:#10233f;border-radius:calc(var(--u)*1);padding:calc(var(--u)*2.4) calc(var(--u)*2.8);font-size:calc(var(--u)*1.9);line-height:1.5}
+.mail p{margin:0 0 .9em}.mail .meta{border-bottom:2px solid #d4deea;padding-bottom:.8em;margin-bottom:1em}
+.mail .meta b{display:block;font-size:1.2em}
+.clue{all:unset;cursor:pointer;border-radius:.25em;padding:.05em .15em;margin:0 -.15em;transition:background .3s,box-shadow .3s}
+.clue:focus-visible{outline:3px solid #1d5fd1;outline-offset:3px}
+.clue.found{background:#ffe0e0;box-shadow:0 0 0 3px #d3363c}
+.mail .btn{background:#1d5fd1;color:#fff;padding:.5em 1.2em;margin:0;display:inline-block;font-weight:600}
+.mail .btn.found{background:#d3363c}
+.mail .url{font-family:var(--mono);font-size:.8em;margin:.8em 0 0;opacity:0;transition:opacity .3s}
+.mail .url.in{opacity:1}
+.clues{list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--u)*2.2);font-size:calc(var(--u)*2.5);font-weight:600}
+.clues li{opacity:0;transform:translateX(-1em);transition:.4s}.clues li.in{opacity:1;transform:none}
+.clues li::before{content:"";display:inline-block;width:.6em;height:.6em;background:var(--red);border-radius:50%;margin-right:.6em}
+
+/* quick check */
+.quiz{height:100%;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*3);padding:0 calc(var(--u)*1)}
+.quiz h2{margin:0;font-size:calc(var(--u)*3.4);line-height:1.2;font-weight:600;max-width:24em;text-wrap:balance}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.6)}
+.opts button{font:600 calc(var(--u)*2.4)/1.2 var(--font);color:var(--ink);background:var(--tile);border:3px solid var(--line);border-radius:calc(var(--u)*1);padding:calc(var(--u)*1.8) calc(var(--u)*2);text-align:left;cursor:pointer;transition:.3s}
+.opts button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+.opts .right{background:var(--green);border-color:var(--green);color:var(--on)}
+.opts .wrong{border-color:var(--red);color:var(--red)}
+.opts .fade{opacity:.35}
+
+/* bottom bar: each segment is a slide, its width is its minutes; the pointer is real time */
+#bar{padding:0 calc(var(--u)*4) calc(var(--u)*1.4);display:grid;grid-template-columns:1fr auto auto;gap:22px;align-items:center}
+#track{position:relative;display:flex;gap:3px;height:26px;align-items:center}
+#track button{all:unset;cursor:pointer;height:26px;display:flex;align-items:center;min-width:0}
+#track button i{display:block;width:100%;height:7px;border-radius:2px;background:var(--line);opacity:.55;transition:.3s}
+#track button.done i{background:var(--blue);opacity:.65}
+#track button.now i{background:var(--blue);opacity:1;height:15px}
+#track button:focus-visible{outline:3px solid var(--blue)}
+#hand{position:absolute;top:-5px;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-top:10px solid var(--ink);pointer-events:none}
+#clock{font:600 17px var(--mono);font-variant-numeric:tabular-nums;color:var(--soft);min-width:3.4em;text-align:right}
+#clock.over{color:var(--red)}#clock.paused{opacity:.5}
+.ctl{display:flex;gap:6px}
+.ctl button{font:600 15px var(--font);color:var(--soft);background:none;border:1.5px solid var(--line);border-radius:7px;min-width:36px;height:34px;padding:0 10px;cursor:pointer}
+.ctl button:hover,.ctl button:focus-visible{color:var(--ink);border-color:var(--ink);outline:none}
+body.bare #bar{visibility:hidden}
+dialog{border:0;border-radius:14px;padding:28px 34px;background:var(--tile);color:var(--ink);font-size:18px}
+dialog::backdrop{background:rgba(5,12,25,.6)}
+dialog dl{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;margin:0 0 20px}dialog dt{font-family:var(--mono);font-weight:700}dialog dd{margin:0}
+dialog button{font:600 16px var(--font);padding:8px 18px;border-radius:7px;border:1.5px solid var(--line);background:none;color:inherit;cursor:pointer}
+@media(max-width:700px){.ctl .x{display:none}.phish{grid-template-columns:1fr;align-content:center}}
+</style>
+</head>
+<body>
+<h1 id="title" aria-live="polite"></h1>
+<main id="stage"></main>
+<footer id="bar">
+  <div id="track"></div>
+  <div id="clock">00:00</div>
+  <div class="ctl">
+    <button id="bPrev" aria-label="Back">←</button><button id="bNext" aria-label="Next">→</button>
+    <button id="bReplay" class="x">Replay</button><button id="bNotes" class="x">Notes</button><button id="bKeys" class="x" aria-label="Keyboard shortcuts">?</button>
+  </div>
+</footer>
+<dialog id="keys">
+  <dl>
+    <dt>→ Space</dt><dd>Next animation, then next slide</dd>
+    <dt>←</dt><dd>Back one step</dd>
+    <dt>R</dt><dd>Replay this animation</dd>
+    <dt>N</dt><dd>Open study notes, which follow the slides</dd>
+    <dt>F</dt><dd>Full screen</dd>
+    <dt>P</dt><dd>Pause or resume the clock</dd>
+    <dt>0</dt><dd>Reset the clock</dd>
+    <dt>H</dt><dd>Hide the bottom bar</dd>
+    <dt>M</dt><dd>Motion on or off</dd>
+  </dl>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="pic"><rect width="240" height="160" fill="#8ec9f5"/><circle cx="178" cy="46" r="24" fill="#ffd45c"/><path d="M0 120L70 48l58 66 40-38 72 62v22H0z" fill="#2f7d5b"/><path d="M0 138q60-26 120-6t120-4v32H0z" fill="#1d5a44"/></g>
+</defs></svg>
+
+<script>
+"use strict";
+/* ---------- icons: 100 x 100, drawn in the current colour ---------- */
+const ICON={
+laptop:'<rect x="18" y="22" width="64" height="44" rx="5"/><path d="M8 78h84"/>',
+phone:'<rect x="31" y="12" width="38" height="76" rx="7"/><path d="M45 77h10"/>',
+printer:'<path d="M28 36V12h44v24M28 70H14V36h72v34H72"/><rect x="28" y="58" width="44" height="30"/>',
+server:'<rect x="20" y="12" width="60" height="22" rx="4"/><rect x="20" y="39" width="60" height="22" rx="4"/><rect x="20" y="66" width="60" height="22" rx="4"/><path d="M32 23h1M32 50h1M32 77h1"/>',
+switch:'<rect x="8" y="38" width="84" height="26" rx="5"/><path d="M22 51h4M40 51h4M58 51h4M76 51h3M30 22h42M62 13l10 9-10 9M70 80H28M38 71l-10 9 10 9"/>',
+router:'<circle cx="50" cy="50" r="38"/><path d="M50 22v18M43 33l7 7 7-7M50 78V60M43 67l7-7 7 7M40 50H22M30 43l-8 7 8 7M60 50h18M70 43l8 7-8 7"/>',
+ap:'<rect x="18" y="64" width="64" height="18" rx="5"/><path d="M50 64V50M34 40a22 22 0 0 1 32 0M22 27a40 40 0 0 1 56 0"/>',
+cloud:'<path d="M28 76h46a18 18 0 0 0 2-36 26 26 0 0 0-50-4A20 20 0 0 0 28 76z"/>',
+wall:'<rect x="12" y="18" width="76" height="64" rx="3"/><path d="M12 39h76M12 61h76M50 18v21M30 39v22M70 39v22M50 61v21"/>',
+lock:'<rect x="22" y="44" width="56" height="42" rx="6"/><path d="M33 44V31a17 17 0 0 1 34 0v13M50 60v10"/>',
+mail:'<rect x="10" y="24" width="80" height="54" rx="5"/><path d="M12 30l38 28 38-28"/>',
+doc:'<path d="M24 10h34l18 18v62H24zM58 10v18h18M36 48h28M36 62h28M36 76h16"/>',
+user:'<circle cx="50" cy="32" r="18"/><path d="M16 88c0-22 14-32 34-32s34 10 34 32"/>',
+spy:'<path d="M30 38l6-24h28l6 24M12 40h76"/><circle cx="34" cy="62" r="13"/><circle cx="66" cy="62" r="13"/><path d="M47 62h6"/>',
+book:'<path d="M50 24c-10-8-26-8-38-4v58c12-4 28-4 38 4 10-8 26-8 38-4V20c-12-4-28-4-38 4zM50 24v58"/>',
+shield:'<path d="M50 10l34 12v26c0 22-14 36-34 44-20-8-34-22-34-44V22z"/>',
+disk:'<ellipse cx="50" cy="22" rx="34" ry="11"/><path d="M16 22v56c0 6 15 11 34 11s34-5 34-11V22M16 50c0 6 15 11 34 11s34-5 34-11"/>',
+key:'<circle cx="32" cy="50" r="18"/><path d="M50 50h40v14M74 50v12"/>',
+update:'<path d="M82 50a32 32 0 1 1-10-23M74 10v18H56"/>',
+flag:'<path d="M24 90V12h50l-10 18 10 18H24"/>',
+code:'<path d="M34 28L12 50l22 22M66 28l22 22-22 22M57 20L43 80"/>',
+scan:'<circle cx="44" cy="44" r="28"/><path d="M65 65l23 23M32 44h6l5-12 6 22 4-10h5"/>',
+page:'<rect x="10" y="16" width="80" height="68" rx="5"/><path d="M10 34h80M22 25h1M24 50h30M24 66h52"/>',
+screen:'<rect x="10" y="16" width="80" height="54" rx="5"/><path d="M50 70v16M30 86h40"/><rect x="39" y="42" width="22" height="16" rx="2"/><path d="M43 42v-5a7 7 0 0 1 14 0v5"/>'
+};
+const NS="http://www.w3.org/2000/svg", STOP=Symbol("stop");
+const $=id=>document.getElementById(id);
+function E(tag,at,parent,txt){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;parent&&parent.appendChild(e);return e}
+let motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- animation runner: every step can be finished early or cancelled ---------- */
+class Run{constructor(fast){this.fast=fast;this.dead=false;this.pend=new Set()}
+  finish(){this.fast=true;[...this.pend].forEach(p=>p.fin())}
+  kill(){this.dead=true;[...this.pend].forEach(p=>p.kill())}}
+class Scene{
+  constructor(html){
+    this.el={};this.loops=[];this.run=new Run(false);
+    if(html){this.box=document.createElement("div");this.box.style.height="100%";$("stage").replaceChildren(this.box);return}
+    this.svg=E("svg",{viewBox:"0 0 1600 720",class:"scene","aria-hidden":"true"});
+    this.back=E("g",{},this.svg);this.mid=E("g",{},this.svg);this.top=E("g",{},this.svg);
+    $("stage").replaceChildren(this.svg);
+  }
+  reg(id,g,off){g.classList.add("el");if(off)g.classList.add("off");this.el[id]=g;return g}
+  node(id,icon,x,y,label,sub,o={}){
+    const s=o.size||124,g=this.reg(id,E("g",{class:"node "+(o.cls||""),transform:`translate(${x} ${y})`},this.mid),o.off);
+    E("rect",{x:-s/2,y:-s/2,width:s,height:s,rx:s*.17,class:"tile"},g);
+    const i=s*.66;const v=E("svg",{x:-i/2,y:-i/2,width:i,height:i,viewBox:"0 0 100 100",class:"ico",fill:"none",stroke:"currentColor","stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round"},g);v.innerHTML=ICON[icon];
+    if(label)g.lab=E("text",{y:s/2+36},g,label);
+    if(sub!=null)g.sub=E("text",{y:s/2+68,class:"sub"},g,sub);
+    g.x=x;g.y=y;return g}
+  wire(id,pts,o={}){const p=this.reg(id,E("path",{d:"M"+pts.map(a=>a.join(" ")).join("L"),class:"wire "+(o.cls||"")},this.back),o.off);p.pts=pts;return p}
+  zone(id,x,y,w,h,label,off){const g=this.reg(id,E("g",{},this.back),off);E("rect",{x,y,width:w,height:h,rx:26,class:"zone"},g);if(label)E("text",{x:x+w/2,y:y+44},g,label);return g}
+  text(id,x,y,t,cls="",off){return this.reg(id,E("text",{x,y,class:cls},this.top,t),off)}
+  pkt(id,t,x,y,cls="",off){const g=this.reg(id,E("g",{class:"pkt "+cls},this.top),off);const w=t.length*14.5+34;g.r=E("rect",{x:-w/2,y:-24,width:w,height:48,rx:9},g);g.t=E("text",{y:9},g,t);this.at(g,x,y);return g}
+  label(id,t){const g=this.el[id];const w=t.length*14.5+34;g.t.textContent=t;g.r.setAttribute("x",-w/2);g.r.setAttribute("width",w)}
+  mark(id,x,y,ok,r=26){const g=this.reg(id,E("g",{class:"mark"+(ok?"":" no"),transform:`translate(${x} ${y}) scale(${r/26})`},this.top));E("circle",{r:26},g);E("path",{d:ok?"M-11 1l8 9L12-9":"M-9-9L9 9M9-9L-9 9"},g);return g}
+  at(g,x,y){g.x=x;g.y=y;g.setAttribute("transform",`translate(${x} ${y})`)}
+  show(...i){i.forEach(k=>this.el[k].classList.remove("off"))}
+  hide(...i){i.forEach(k=>this.el[k].classList.add("off"))}
+  cls(id,c,on=true){this.el[id].classList.toggle(c,on)}
+  set(id,c){["hot","bad","good","dim"].forEach(k=>this.el[id].classList.toggle(k,k===c))}
+  del(id){if(this.el[id]){this.el[id].remove();delete this.el[id]}}
+  tween(ms,cb){const r=this.run;if(r.dead)return Promise.reject(STOP);if(r.fast){cb(1);return Promise.resolve()}
+    return new Promise((res,rej)=>{let raf,t0;const p={fin(){cancelAnimationFrame(raf);r.pend.delete(p);cb(1);res()},kill(){cancelAnimationFrame(raf);r.pend.delete(p);rej(STOP)}};
+      const f=t=>{t0??=t;const k=Math.min(1,(t-t0)/ms);if(k>=1)return p.fin();cb(k);raf=requestAnimationFrame(f)};r.pend.add(p);raf=requestAnimationFrame(f)})}
+  wait(ms){return this.tween(ms,()=>{})}
+  async go(id,pts,ms=1200){const g=typeof id==="string"?this.el[id]:id;const a=[[g.x,g.y],...pts],L=[0];for(let i=1;i<a.length;i++)L.push(L[i-1]+Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]));const tot=L.at(-1)||1;
+    g.classList.remove("off");
+    await this.tween(ms,k=>{const e=k<.5?2*k*k:1-2*(1-k)*(1-k),d=e*tot;let i=1;while(i<L.length-1&&L[i]<d)i++;const s=(L[i]-L[i-1])||1,q=Math.min(1,Math.max(0,(d-L[i-1])/s));this.at(g,a[i-1][0]+(a[i][0]-a[i-1][0])*q,a[i-1][1]+(a[i][1]-a[i-1][1])*q)})}
+  /* a throwaway packet that travels, then disappears */
+  async send(t,pts,ms=1300,cls=""){const id="_"+Math.random();this.pkt(id,t,pts[0][0],pts[0][1],cls);try{await this.go(id,pts.slice(1),ms);await this.wait(120)}finally{this.del(id)}}
+  async draw(id,ms=600){const p=this.el[id];p.classList.remove("off");if(p.classList.contains("dash"))return this.wait(ms);const n=p.getTotalLength();p.style.strokeDasharray=n;await this.tween(ms,k=>p.style.strokeDashoffset=n*(1-k));p.style.strokeDasharray="";p.style.strokeDashoffset=""}
+  async shake(id){const g=this.el[id],x=g.x,y=g.y;await this.tween(380,k=>this.at(g,x+Math.sin(k*18)*12*(1-k),y))}
+  loop(fn){if(!motion)return;const L=Object.create(this);L.run=new Run(false);this.loops.push(L.run);(async()=>{while(!L.run.dead)await fn(L)})().catch(e=>{if(e!==STOP)throw e})}
+  quiet(){this.loops.forEach(r=>r.kill());this.loops=[]}
+  kill(){this.run.kill();this.quiet()}
+}
+
+/* ---------- slides ---------- */
+const all=(...p)=>Promise.all(p);
+const SLIDES=[
+{t:"Network and Security Fundamentals",m:1,cover:true,build(S){},steps:[]},
+
+{t:"What is a network?",m:2,build(S){
+  S.wire("w1",[[250,160],[800,330]],{off:1});S.wire("w2",[[1350,160],[800,330]],{off:1});
+  S.wire("w3",[[250,510],[800,330]],{off:1,cls:"dash"});S.wire("w4",[[1350,510],[800,330]],{off:1});
+  S.node("lap","laptop",250,160,"Laptop");S.node("srv","server",1350,160,"File server");
+  S.node("ph","phone",250,510,"Phone");S.node("pr","printer",1350,510,"Printer");
+  S.node("sw","switch",800,330,"Switch",null,{off:1,size:150});S.text("wifi",470,478,"Wi-Fi","sub",1)},
+ steps:[async S=>{S.show("sw");await S.wait(350);await all(S.draw("w1"),S.draw("w2"),S.draw("w3"),S.draw("w4"));S.show("wifi")},
+ async S=>{S.set("lap","hot");await S.send("file?",[[250,160],[800,330],[1350,160]],1900);S.set("srv","hot");await S.wait(250);await S.send("report.docx",[[1350,160],[800,330],[250,160]],1900,"good");S.set("srv","");S.set("lap","good")},
+ async S=>{S.set("lap","");await all(S.send("print",[[250,510],[800,330],[1350,510]],2200),(async()=>{await S.wait(350);await S.send("save",[[250,160],[800,330],[1350,160]],2200)})(),(async()=>{await S.wait(800);await S.send("photo",[[1350,160],[800,330],[250,510]],2200,"good")})());["lap","srv","ph","pr"].forEach(i=>S.set(i,"good"))}]},
+
+{t:"Switch and router",m:4,build(S){
+  S.zone("z1",30,20,680,680,"Office network");S.zone("z2",1240,20,330,680,"Another network");
+  S.wire("a",[[170,160],[540,330]]);S.wire("b",[[170,370],[540,330]]);S.wire("c",[[170,570],[380,570]],{cls:"dash"});S.wire("c2",[[380,570],[540,330]]);
+  S.wire("d",[[540,330],[880,330]]);S.wire("e",[[880,330],[1065,330],[1410,330]]);
+  S.node("lap","laptop",170,160,"Laptop");S.node("pr","printer",170,370,"Printer");S.node("ph","phone",170,570,"Phone");
+  S.node("ap","ap",380,570,"Access point");S.node("sw","switch",540,330,"Switch",null,{size:140});
+  S.node("rt","router",880,330,"Router",null,{size:150});S.node("net","cloud",1080,330,"Internet",null,{size:110});S.node("web","server",1410,330,"Web server");
+  S.text("l1",540,225,"inside","big t-hot",1);S.text("l2",880,225,"between","big t-hot",1)},
+ steps:[async S=>{S.set("sw","hot");S.show("l1");await S.send("print",[[170,160],[540,330],[170,370]],2400);S.set("pr","good")},
+ async S=>{S.set("pr","");S.set("rt","hot");S.show("l2");await S.send("web page?",[[170,160],[540,330],[880,330],[1410,330]],3000);S.set("web","good");await S.send("page",[[1410,330],[540,330],[170,160]],2600,"good");S.set("lap","good")},
+ async S=>{S.set("lap","");S.set("web","");S.set("ap","hot");await S.send("web page?",[[170,570],[380,570],[540,330],[880,330],[1410,330]],3200);S.set("web","good");await S.send("page",[[1410,330],[540,330],[380,570],[170,570]],2800,"good");S.set("ph","good")}]},
+
+{t:"IP address and MAC address",m:4,build(S){
+  S.zone("o",30,20,700,680,"Office");S.zone("h",870,20,700,680,"Home");
+  S.node("r1","router",560,170,"Router","DHCP");S.node("r2","router",1400,170,"Router","DHCP");
+  const g=S.node("lap","laptop",250,400,null,null,{size:150});
+  E("rect",{x:-190,y:92,width:380,height:120,rx:12,class:"panel"},g);
+  E("text",{x:-168,y:138,class:"left"},g,"IP");g.ip=E("text",{x:-92,y:138,class:"mono left"},g,"none");
+  E("text",{x:-168,y:188,class:"left"},g,"MAC");E("text",{x:-92,y:188,class:"mono left t-hot"},g,"00:1A:2B:3C:4D:5E");S.mid.appendChild(g)},
+ async lease(S,x,rx,ip){const a=[x+30,330],b=[rx-30,190];S.set(rx<800?"r1":"r2","hot");
+   await S.send("any address free?",[a,b],1500);await S.send(`use ${ip}`,[b,a],1500,"hot");await S.send("I'll take it",[a,b],1300);await S.send("confirmed",[b,a],1300,"good");
+   const g=S.el.lap;g.ip.textContent=ip;g.ip.setAttribute("class","mono left t-good");S.set("lap","good");S.set(rx<800?"r1":"r2","")},
+ steps:[function(S){return this.lease(S,250,560,"192.168.1.50")},
+ async S=>{const g=S.el.lap;S.set("lap","");g.ip.textContent="none";g.ip.setAttribute("class","mono left");await S.go("lap",[[1100,400]],2000)},
+ function(S){return this.lease(S,1100,1400,"10.0.0.23")}]},
+
+{t:"DNS",m:3,build(S){
+  S.wire("a",[[220,410],[800,160]]);S.wire("b",[[220,410],[1380,410]]);
+  S.node("lap","laptop",220,410,"You","google.com");S.node("dns","book",800,160,"DNS server",null,{size:140});S.node("web","server",1380,410,"Google","142.250.190.46");
+  const g=S.reg("tbl",E("g",{transform:"translate(930 60)"},S.mid),true);
+  [["example.com","93.184.215.14"],["google.com","142.250.190.46"],["wikipedia.org","208.80.154.224"]].forEach((r,i)=>{const q=E("g",{transform:`translate(0 ${i*58})`,class:"chip"},g);E("rect",{width:520,height:50,rx:6},q);E("text",{x:20,y:33,class:"mono left"},q,r[0]);E("text",{x:290,y:33,class:"mono left"},q,r[1]);if(i===1)S.reg("row",q)});
+  S.text("err",220,330,"Site not found","t-bad",1)},
+ steps:[async S=>{S.set("lap","hot");await S.send("google.com?",[[220,410],[800,160]],1700);S.set("dns","hot");S.show("tbl");await S.wait(600);S.cls("row","on")},
+ async S=>{await S.send("142.250.190.46",[[800,160],[220,410]],1700,"hot");S.set("dns","")},
+ async S=>{await S.send("to 142.250.190.46",[[220,410],[1380,410]],2000);S.set("web","good");await S.send("page",[[1380,410],[220,410]],1800,"good");S.set("lap","good")},
+ async S=>{S.hide("tbl");S.set("lap","");S.set("web","");S.set("dns","bad");S.cls("a","bad");S.mark("x",800,160,false,40);await S.wait(500);await S.send("google.com?",[[220,410],[640,230]],1200);S.set("lap","bad");S.show("err");S.cls("b","good")}]},
+
+{t:"Packets",m:3,build(S){
+  const R={a:[560,120],b:[560,560],c:[800,340],d:[1040,120],e:[1040,560]};this.R=R;
+  [["a","d"],["a","c"],["b","c"],["b","e"],["c","d"],["c","e"]].forEach(([p,q],i)=>S.wire("m"+i,[R[p],R[q]]));
+  S.wire("i1",[[330,340],R.a]);S.wire("i2",[[330,340],R.b]);S.wire("o1",[R.d,[1270,340]]);S.wire("o2",[R.e,[1270,340]]);
+  for(const k in R)S.node(k,"router",...R[k],null,null,{size:96});
+  S.text("s",210,490,"Sender");S.text("r",1390,490,"Receiver");
+  [90,1270].forEach(x=>E("rect",{x,y:260,width:240,height:160,rx:4,class:"panel","stroke-dasharray":"10 10"},S.mid));
+  for(let i=0;i<4;i++){const g=S.reg("p"+i,E("g",{},S.top));const v=E("svg",{x:-30,y:-80,width:60,height:160,viewBox:`${i*60} 0 60 160`},g);E("use",{href:"#pic"},v);
+    g.badge=E("g",{style:"opacity:0"},g);E("circle",{r:23,fill:"#10233f"},g.badge);E("text",{y:10,style:"fill:#fff"},g.badge,i+1);S.at(g,120+i*60,340)}},
+ steps:[async S=>{for(let i=0;i<4;i++)S.el["p"+i].badge.style.opacity=1;await all(...[0,1,2,3].map(i=>S.go("p"+i,[[90+i*80,340]],700)))},
+ async function(S){const R=this.R,slot=i=>[1300+i*60,340],d=(ms,f)=>S.wait(ms).then(f);
+   await all(d(0,()=>S.go("p0",[R.a,R.c,R.e,slot(0)],3400)),d(300,()=>S.go("p1",[R.a,R.d,slot(1)],2300)),d(600,()=>S.go("p2",[R.b,R.c],1500)).then(()=>{S.hide("p2");S.mark("x",...R.c,false,36);S.set("c","bad")}),d(900,()=>S.go("p3",[R.b,R.e,slot(3)],2600)))},
+ async function(S){const R=this.R;await S.send("3 is missing",[[1390,340],R.d,R.a,[210,340]],2200,"bad");const g=S.el.p2;S.at(g,250,340);await S.go("p2",[R.b,R.e,[1420,340]],2300);await S.wait(200);for(let i=0;i<4;i++)S.el["p"+i].badge.style.opacity=0;S.del("x");S.set("c","");S.mark("ok",1390,225,true,32)}]},
+
+{t:"TCP and UDP",m:3,build(S){
+  S.wire("t",[[300,170],[1300,170]]);S.wire("u",[[300,530],[1300,530]],{cls:"dash"});
+  S.text("tl",90,180,"TCP","big");S.text("ul",90,540,"UDP","big");
+  S.node("tc","laptop",270,170);S.node("ts","server",1330,170);S.node("uc","phone",270,530);S.node("us","phone",1330,530);
+  S.text("tu",800,310,"Web · Email · Files","",1);S.text("uu",800,660,"Calls · Live video · DNS","",1)},
+ steps:[async S=>{const a=[340,170],b=[1260,170];await S.send("SYN  hello?",[a,b],1400);await S.send("SYN-ACK  hello, ready?",[b,a],1400,"hot");await S.send("ACK  ready",[a,b],1400,"good");S.cls("t","good");S.set("tc","good");S.set("ts","good")},
+ async S=>{const a=[340,170],b=[1260,170];await S.send("1",[a,b],900);await S.send("got 1",[b,a],700,"good");await S.send("2",[a,[800,170]],600);S.mark("x",800,170,false);await S.wait(900);S.del("x");await S.send("2 again",[a,b],900);await S.send("got 2",[b,a],700,"good");S.show("tu")},
+ async S=>{const a=[340,530],b=[1260,530];await all(...[1,2,3,4,5,6,7,8].map(async n=>{await S.wait(n*330);if(n===3||n===6){await S.send(""+n,[a,[780,530]],650);S.mark("x"+n,780,530,false);await S.wait(450);S.del("x"+n)}else await S.send(""+n,[a,b],1300)}));S.set("uc","good");S.set("us","good");S.show("uu")}]},
+
+{t:"Ports",m:2,build(S){
+  this.D=[[22,"SSH"],[53,"DNS"],[80,"HTTP"],[443,"HTTPS"],[3389,"RDP"]];
+  S.zone("z",380,60,1180,630);S.text("ip",970,118,"One server, 203.0.113.10","mono");
+  S.wire("w",[[230,200],[1450,200]]);
+  this.D.forEach(([n,l],i)=>{const x=490+i*240;S.wire("d"+i,[[x,200],[x,360]]);const g=S.reg("door"+n,E("g",{},S.mid));g.r=E("rect",{x:x-75,y:350,width:150,height:220,rx:8,class:"door"},g);S.text("n"+n,x,475,n,"big");S.text("l"+n,x,620,l)});
+  S.node("lap","laptop",170,200,"Client")},
+ door(S,n,c){S.el["door"+n].r.setAttribute("class","door "+c);S.el["n"+n].style.fill=c?"var(--on)":""},
+ steps:[async function(S){await S.send(":443",[[170,200],[1210,200],[1210,400]],2400);this.door(S,443,"open")},
+ async function(S){await all(...[[53,730,0],[80,970,500],[22,490,1000]].map(async([n,x,d])=>{await S.wait(d);await S.send(":"+n,[[170,200],[x,200],[x,400]],1700);this.door(S,n,"open")}))},
+ async function(S){[22,53,80,3389].forEach(n=>this.door(S,n,"shut"));S.node("spy","spy",170,480,"Attacker",null,{cls:"bad"});await S.wait(500);await S.send(":3389",[[170,480],[170,200],[1450,200],[1450,330],[1450,260]],2600,"bad");S.mark("x",1450,300,false,32)}]},
+
+{t:"What are we protecting?",m:3,dark:true,build(S){
+  [["C","Confidentiality",290],["I","Integrity",800],["A","Availability",1310]].forEach(([k,n,x])=>S.text("h"+k,x,680,n,"big",1));
+  S.node("sal","doc",290,190,"Salaries",null,{size:150});S.node("hr","user",160,480,"HR",null,{size:110});S.node("ot","user",420,480,"Anyone else",null,{size:110});
+  S.node("inv","doc",800,190,"Invoice","₹50,000",{size:150});S.node("sp","spy",800,480,"Attacker",null,{size:110});
+  S.node("s1","server",1190,190);S.node("s2","server",1430,190,null,null,{cls:"dim"});S.text("t1",1190,108,"Main");S.text("t2",1430,108,"Standby");S.node("us","user",1310,480,"Staff",null,{size:110});
+  S.wire("k1",[[1310,480],[1190,190]],{cls:"good"});S.wire("k2",[[1310,480],[1430,190]],{off:1,cls:"good"})},
+ steps:[async S=>{S.show("hC");await S.send("open",[[160,480],[270,270]],1000);S.mark("a",190,330,true);S.set("sal","good");await S.send("open",[[420,480],[310,270]],1000);S.mark("b",390,330,false);S.set("ot","bad")},
+ async S=>{S.show("hI");await S.send("change it",[[800,480],[800,280]],1100,"bad");const g=S.el.inv;g.sub.textContent="₹90,000";g.sub.classList.add("t-bad");S.set("inv","bad");await S.wait(900);S.pkt("al","change detected",800,375,"good")},
+ async S=>{S.show("hA");S.set("s1","bad");S.cls("k1","off");S.mark("d",1190,190,false,34);await S.wait(900);S.set("s2","good");await S.draw("k2");await S.send("still working",[[1430,190],[1310,480]],1200,"good");S.set("us","good")}]},
+
+{t:"Spot the phish",m:4,dark:true,html:true,build(S){
+  S.box.innerHTML=`<div class="phish"><div class="mail">
+  <div class="meta"><b>Your password expires today</b>IT Helpdesk &lt;<button class="clue" data-i="0">support@yourc0mpany-login.net</button>&gt;</div>
+  <p><button class="clue" data-i="1">Dear User,</button></p>
+  <p>We detected unusual activity. <button class="clue" data-i="2">Confirm your password within 30 minutes or your account will be deleted.</button></p>
+  <button class="clue btn" data-i="3">Keep my password</button><p class="url">http://yourc0mpany-login.net/reset</p></div>
+  <ul class="clues"><li>Strange sender address</li><li>No name</li><li>Rush and threat</li><li>Link goes elsewhere</li></ul></div>`;
+  S.box.querySelectorAll(".clue").forEach(b=>b.onclick=()=>{this.find(S,+b.dataset.i);b.blur()})},
+ find(S,i){S.box.querySelector(`.clue[data-i="${i}"]`).classList.add("found");S.box.querySelectorAll(".clues li")[i].classList.add("in");if(i===3)S.box.querySelector(".url").classList.add("in")},
+ steps:[0,1,2,3].map(i=>async function(S){this.find(S,i)})},
+
+{t:"Ransomware",m:3,dark:true,build(S){
+  this.P={p1:[250,400],p2:[560,600],p3:[860,600],p4:[1160,600],fs:[1010,180]};const c=[710,360];this.c=c;
+  for(const k in this.P)S.wire("w"+k,[this.P[k],c]);
+  S.node("sw","switch",...c);S.node("p1","laptop",...this.P.p1,"First click");["p2","p3","p4"].forEach(k=>S.node(k,"laptop",...this.P[k]));S.node("fs","server",...this.P.fs,"Shared files");
+  S.node("bk","disk",1430,310,"Offline backup");S.node("ml","mail",250,130,"Invoice.zip",null,{size:100})},
+ steps:[async S=>{S.set("ml","bad");await S.send("click",[[250,230],[250,380]],1000,"bad");S.set("p1","bad");await S.shake("p1")},
+ async function(S){const P=this.P,c=this.c;await S.send("spread",[P.p1,c],900,"bad");S.set("sw","bad");await all(...["fs","p2","p3","p4"].map(async(k,i)=>{await S.wait(i*250);await S.send("lock",[c,P[k]],1000,"bad");S.set(k,"bad");S.cls("w"+k,"bad");await S.shake(k)}));S.pkt("pay","PAY TO UNLOCK",...c,"bad")},
+ async function(S){const P=this.P;S.del("pay");S.set("sw","");for(const k in P){S.set(k,"dim");S.cls("w"+k,"off")}S.set("bk","good");await S.wait(900);for(const k in P)S.cls("w"+k,"bad",false);
+   await all(...Object.keys(P).map(async(k,i)=>{await S.wait(i*260);await S.send("restore",[[1430,310],P[k]],1300,"good");S.set(k,"good")}));for(const k in P)S.show("w"+k)}]},
+
+{t:"Four more attacks",m:3,dark:true,build(S){
+  [[30,10],[815,10],[30,365],[815,365]].forEach(([x,y],i)=>{S.zone("z"+i,x,y,755,340);S.text("h"+i,x+30,y+46,["Password guessing","Flooding (DDoS)","Man in the middle","Fake call"][i],"left",1)});
+  S.node("a1","spy",150,190,null,null,{size:110});S.node("a2","lock",650,190,null,null,{size:120});E("rect",{x:270,y:160,width:270,height:60,rx:8,class:"panel"},S.mid);S.text("pw",405,199,"••••••••","mono");
+  S.node("b1","server",1430,180,null,null,{size:120});S.node("b2","user",930,235,"Customer",null,{size:80});
+  S.node("c1","laptop",140,540,null,null,{size:110});S.node("c2","ap",405,540,"Free_WiFi",null,{size:110});S.node("c3","server",670,540,null,null,{size:110});S.wire("cw",[[140,540],[670,540]]);
+  S.node("d1","spy",940,540,"“I'm from IT”",null,{size:110});S.node("d2","user",1440,540,"You",null,{size:110})},
+ steps:[async S=>{S.show("h0");S.set("a1","bad");for(const p of["123456","password","qwerty","welcome1","iloveyou","summer2026"]){S.el.pw.textContent=p;await S.wait(330)}S.el.pw.classList.add("t-bad");S.set("a2","bad");S.pkt("m0","open",650,285,"bad")},
+ async S=>{S.show("h1");const f=async(L,i)=>{const y=80+((i*53)%230);await L.send("•",[[860,y],[1400,180]],700,"bad")};await all(...Array.from({length:16},(_,i)=>S.wait(i*90).then(()=>f(S,i))));S.set("b1","bad");let n=0;S.loop(async L=>{const k=n++;await Promise.all([0,1,2,3].map(j=>L.wait(j*110).then(()=>f(L,k+j*3))))});await S.send("order",[[930,235],[1240,220],[1150,240]],1300);S.mark("m1",1010,235,false,20)},
+ async S=>{S.quiet();S.show("h2");S.set("c2","bad");await S.send("card number",[[140,540],[405,540]],1200);S.pkt("cp","copied",405,455,"bad");await S.wait(400);await S.send("card number",[[405,540],[670,540]],1100)},
+ async S=>{S.show("h3");S.set("d1","bad");await S.send("read me the code",[[980,540],[1380,540]],1400,"bad");await S.wait(250);await S.send("482 913",[[1400,540],[970,540]],1400);S.set("d2","bad")}]},
+
+{t:"Firewall",m:3,dark:true,build(S){
+  S.wire("w",[[190,390],[800,390],[1400,390]]);S.node("net","cloud",190,390,"Internet",null,{size:150});S.node("fw","wall",800,390,"Firewall",null,{size:190});S.node("web","server",1400,390,"Company",null,{size:150});
+  const g=E("g",{transform:"translate(610 40)"},S.mid);[["443","allow"],["anything else","block"]].forEach((r,i)=>{const q=S.reg("r"+i,E("g",{transform:`translate(0 ${i*64})`,class:"chip"},g));E("rect",{width:380,height:54,rx:7},q);E("text",{x:22,y:36,class:"mono left"},q,r[0]);E("text",{x:268,y:36,class:"mono left"},q,r[1])})},
+ steps:[async S=>{const p=S.pkt("a",":443",270,390);await S.go("a",[[690,390]],1300);S.cls("r0","on");await S.wait(500);await S.go("a",[[1310,390]],1200);S.del("a");S.mark("m",1475,315,true,28);S.set("web","good")},
+ async S=>{S.cls("r0","on",false);S.set("web","");S.del("m");for(const t of[":22",":3389",":8081"]){S.pkt("b",t,270,390);await S.go("b",[[670,390]],1000);S.cls("r1","on");S.cls("b","bad");S.set("fw","bad");await S.go("b",[[560,640]],500);S.del("b");S.set("fw","");S.cls("r1","on",false);await S.wait(150)}S.mark("m2",620,500,false,28)},
+ async S=>{S.del("m2");S.pkt("c",":443",270,390);await S.go("c",[[690,390]],1300);S.cls("r0","on");await S.wait(500);await S.go("c",[[1270,390]],1200);S.label("c","malware");S.cls("c","bad");S.set("web","bad");await S.shake("web")}]},
+
+{t:"Layers of defence",m:2,dark:true,build(S){
+  this.L=[["wall","Firewall","port scan"],["code","Web filter (WAF)","bad web request"],["key","MFA","stolen password"],["scan","Endpoint (EDR)","malware"],["disk","Backup","ransomware"]];
+  this.L.forEach(([i,n],k)=>{const x=390+k*235;S.wire("v"+k,[[x,90],[x,610]]);S.node("l"+k,i,x,150,null,null,{size:110});S.text("n"+k,x,650,n)});
+  S.node("at","spy",130,380,"Attacker",null,{cls:"bad"});S.node("co","server",1500,380,"You",null,{size:110});this.L.forEach((_,k)=>S.el["v"+k].style.strokeWidth=16)},
+ steps:[0,1,2,3,4].map(k=>async function(S){const x=390+k*235,t=this.L[k][2],w=(t.length*14.5+34)/2;S.pkt("a",t,130+w,380,"bad");await S.go("a",[[x-w-12,380]],700+k*380);S.set("l"+k,"good");S.cls("v"+k,"good");S.mark("m"+k,x,380,false,24);await S.go("a",[[x-w-50,380]],220);S.hide("a");await S.wait(250);S.del("a");if(k===4)S.set("co","good")})},
+
+{t:"Encryption and VPN",m:4,dark:true,build(S){
+  S.reg("tun",E("rect",{x:270,y:150,width:720,height:120,rx:60,class:"tunnel el"},S.back),true);S.wire("w",[[200,210],[1400,210]]);
+  S.node("lap","laptop",200,210,"You");S.node("gw","lock",1040,210,"VPN gateway",null,{off:1});S.node("srv","server",1400,210,"Website");
+  S.node("spy","spy",630,480,"Someone on the Wi-Fi",null,{cls:"bad"});S.wire("sp",[[630,420],[630,290]],{cls:"dash bad"});S.pkt("see","",630,640,"",1);
+  S.pkt("pr","HTTP",800,60,"bad",1)},
+ steps:[async S=>{S.show("pr");S.pkt("a","password: Mango7",330,210);await S.go("a",[[630,210]],1300);S.label("see","password: Mango7");S.cls("see","bad");S.show("see");await S.wait(500);await S.go("a",[[1260,210]],1300);S.del("a")},
+ async S=>{S.label("pr","HTTPS");S.cls("pr","bad",false);S.cls("pr","good");S.hide("see");S.cls("see","bad",false);S.cls("see","good");
+   S.pkt("k1","key",200,320,"hot");S.pkt("k2","key",1400,320,"hot");S.el.lap.lab.classList.add("off");S.el.srv.lab.classList.add("off");await S.wait(700);
+   S.pkt("a","password: Mango7",330,210);await S.wait(700);const plain="password: Mango7",c="x9F#kL2$qR7vW!zP";await S.tween(700,k=>{const n=Math.round(k*plain.length);S.label("a",c.slice(0,n)+plain.slice(n))});
+   await S.go("a",[[630,210]],1100);S.label("see",c);S.show("see");await S.wait(500);await S.go("a",[[1250,210]],1300);await S.tween(700,k=>{const n=Math.round(k*plain.length);S.label("a",plain.slice(0,n)+c.slice(n))});await S.wait(600);S.del("a");S.set("srv","good")},
+ async S=>{S.hide("see");S.del("k1");S.del("k2");S.el.lap.lab.classList.remove("off");S.el.srv.lab.classList.remove("off");S.el.srv.lab.textContent="Company server";S.set("srv","");S.label("pr","VPN");S.show("gw","tun");S.set("gw","good");await S.wait(700);
+   for(const t of["email","files","chat"]){const p=S.send(t,[[280,210],[1040,210],[1400,210]],2200);if(t==="email"){await S.wait(700);S.label("see","tunnel only");S.show("see")}await p}S.set("srv","good")}]},
+
+{t:"Passwords, MFA and access",m:3,dark:true,build(S){
+  S.wire("a",[[170,190],[560,360]]);S.wire("b",[[170,540],[560,360]]);S.wire("c",[[560,360],[1150,360]]);
+  S.node("me","user",170,190,"Employee");S.node("spy","spy",170,540,"Has your password",null,{cls:"bad"});
+  S.node("pw","key",560,360,"Password");S.node("mf","phone",830,360,"Phone code",null,{off:1});
+  [["mail","Email",130],["doc","Project files",350],["lock","Salaries",570]].forEach(([i,n,y],k)=>{S.wire("r"+k,[[1150,360],[1400,y]],{off:1});S.node("rm"+k,i,1400,y,n,null,{size:110})});
+  S.text("q1",695,200,"Who are you?","big t-hot",1);S.text("q2",1080,200,"What can you open?","big t-hot",1)},
+ steps:[async S=>{await S.send("password",[[170,540],[560,360]],1300,"bad");S.mark("m",620,300,true,22);await S.send("I'm in",[[560,360],[1150,360],[1380,350]],1300,"bad");["rm0","rm1","rm2"].forEach(k=>S.set(k,"bad"))},
+ async S=>{["rm0","rm1","rm2"].forEach(k=>S.set(k,""));S.del("m");S.show("mf","q1");S.set("mf","hot");await S.wait(600);await S.send("password",[[170,540],[560,360]],1300,"bad");S.mark("m",620,300,true,22);await S.send("code?",[[560,360],[760,360]],900,"bad");S.mark("n",890,300,false,28);S.set("mf","bad")},
+ async S=>{S.del("m");S.del("n");S.set("mf","hot");S.set("spy","dim");await S.send("password",[[170,190],[560,360]],1200);S.mark("m",620,300,true,22);await S.send("482 913",[[560,360],[830,360]],1000);S.mark("n",890,300,true,22);S.set("mf","good");S.set("me","good")},
+ async S=>{S.show("q2","r0","r1","r2");for(const[k,y]of[[0,130],[1,350],[2,570]]){await S.send("open",[[1100,360],[1150,360],[1360,y]],900);S.set("rm"+k,k<2?"good":"bad");S.cls("r"+k,k<2?"good":"bad");if(k===2)S.mark("z",1330,520,false,24)}}]},
+
+{t:"Six daily habits",m:2,dark:true,build(S){
+  [["key","Unique passwords"],["phone","MFA on"],["update","Update"],["screen","Lock your screen"],["disk","Back up"],["flag","Report it fast"]].forEach(([i,n],k)=>S.node("h"+k,i,290+(k%3)*510,160+(k>2?350:0),n,null,{size:170,off:1}))},
+ steps:[0,1,2,3,4,5].map(k=>async S=>{const g=S.el["h"+k],y=g.y;S.show("h"+k);S.set("h"+k,"good");if(k)S.set("h"+(k-1),"");await S.tween(420,t=>S.at(g,g.x,y+(1-t)*(1-t)*50))})},
+
+{t:"Quick check",m:5,html:true,Q:[
+  ["Which device connects different networks?",["Switch","Router","Access point","Network card"],1],
+  ["A site opens by IP address but not by name. What is broken?",["DNS","The cable","The monitor","The server"],0],
+  ["Which port does HTTPS normally use?",["22","80","443","3389"],2],
+  ["Your phone shows a login approval you did not start. What now?",["Approve it","Ignore it","Restart the phone","Deny and report it"],3],
+  ["You typed your password into a fake page. What comes first?",["Delete the email","Tell IT now","Wait and watch","Clear the browser"],1]],
+ build(S){this.ask(S,0)},
+ ask(S,q){const[t,o]=this.Q[q];S.q=q;S.box.innerHTML=`<div class="quiz"><h2>${t}</h2><div class="opts">${o.map(x=>`<button>${x}</button>`).join("")}</div></div>`;S.box.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{b.blur();if(i!==this.Q[q][2])b.classList.add("wrong");else next()})},
+ tell(S){const a=this.Q[S.q][2];S.box.querySelectorAll("button").forEach((b,i)=>{b.classList.remove("wrong");b.classList.add(i===a?"right":"fade")})},
+ steps:Array.from({length:9},(_,k)=>async function(S){k%2?this.ask(S,(k+1)/2):this.tell(S)})},
+
+{t:"What happens when you press Enter?",m:2,build(S){
+  const X=this.X={lap:140,sw:410,rt:680,fw:950,net:1200,web:1460},y=this.y=350;
+  S.wire("w",[[140,y],[1460,y]]);S.wire("dw",[[1200,y],[1200,110]]);
+  [["lap","laptop","You"],["sw","switch","Switch"],["rt","router","Router"],["fw","wall","Firewall"],["net","cloud","Internet"],["web","server","Web server"]].forEach(([k,i,n])=>S.node(k,i,X[k],y,n));S.node("dns","book",1200,90,"",null,{size:110});S.text("dl",1290,100,"DNS","left");
+  ["Find","Connect","Secure","Ask","Show"].forEach((t,i)=>{const g=S.reg("c"+i,E("g",{class:"chip",transform:`translate(${130+i*280} 590)`},S.mid));E("rect",{width:220,height:74,rx:12},g);E("text",{x:110,y:47},g,t)})},
+ steps:[async function(S){const y=this.y;S.cls("c0","on");await S.send("name?",[[140,y],[1200,y],[1200,90]],2200);S.set("dns","good");await S.send("IP address",[[1200,90],[1200,y],[140,y]],2000,"hot")},
+ async function(S){const a=[140,this.y],b=[1460,this.y];S.set("dns","");S.cls("c1","on");await S.send("SYN",[a,b],1200);await S.send("SYN-ACK",[b,a],1100,"hot");await S.send("ACK",[a,b],1100);S.cls("w","hot")},
+ async function(S){const a=[140,this.y],b=[1460,this.y];S.cls("c2","on");await S.send("certificate",[b,a],1300,"hot");await S.wait(200);S.cls("w","hot",false);S.cls("w","good");S.node("lk","lock",1330,230,null,null,{size:74,cls:"good"})},
+ async function(S){const y=this.y;S.cls("c3","on");S.pkt("a","request",140,y);for(const k of["sw","rt","fw","net","web"]){await S.go("a",[[this.X[k],y]],520);S.set(k,"hot");await S.wait(180);S.set(k,"")}S.del("a");S.set("web","good")},
+ async function(S){const y=this.y;S.cls("c4","on");await all(...[0,1,2,3].map(i=>S.wait(i*260).then(()=>S.send(""+(i+1),[[1460,y],[140,y]],1900,"good"))));S.set("lap","good");S.node("pg","page",140,180,null,null,{size:130,cls:"good"})}]},
+
+{t:"Questions?",m:4,cover:true,build(S){S.svg.setAttribute("viewBox","120 130 1360 500");
+  const c=[["laptop",250,220],["phone",250,540],["server",1350,220],["printer",1350,540]];c.forEach(([,x,y],i)=>S.wire("w"+i,[[x,y],[800,380]]));c.forEach(([k,x,y],i)=>S.node("n"+i,k,x,y));S.node("m","shield",800,380,null,null,{size:190,cls:"good"});let n=0;
+  S.loop(async L=>{const i=n++%4,j=(i+1+(n%3))%4;await L.send("?",[[c[i][1],c[i][2]],[800,380]],1300);await L.send("!",[[800,380],[c[j][1],c[j][2]]],1300,"good")})},steps:[]}
+];
+
+/* ---------- deck control ---------- */
+let cur=0,step=0,S=null,playing=null,ver=0,notes=null;
+const total=SLIDES.reduce((a,s)=>a+s.m,0)*60;
+const clock={ms:0,from:null,get sec(){return Math.floor((this.ms+(this.from?Date.now()-this.from:0))/1000)},start(){this.from??=Date.now()},stop(){if(this.from){this.ms+=Date.now()-this.from;this.from=null}},reset(){this.ms=0;this.from=null}};
+const track=$("track");
+SLIDES.forEach((s,i)=>{const b=document.createElement("button");b.style.flex=s.m;b.title=`${i+1}. ${s.t} (${s.m} min)`;b.setAttribute("aria-label",b.title);b.innerHTML="<i></i>";b.onclick=()=>{b.blur();open_(i)};track.append(b)});
+const hand=document.createElement("div");hand.id="hand";track.append(hand);
+
+async function play(k,fast){S.run=new Run(fast||!motion);try{await SLIDES[cur].steps[k].call(SLIDES[cur],S)}catch(e){if(e!==STOP)throw e}}
+async function open_(i,upto=0){
+  if(i<0||i>=SLIDES.length)return;
+  const v=++ver;S&&S.kill();playing=null;cur=i;step=0;const s=SLIDES[i];
+  document.body.className=[s.dark?"dark":"",s.cover?"cover":"",document.body.classList.contains("bare")?"bare":""].join(" ");
+  $("title").textContent=s.t;S=new Scene(s.html);s.build(S);
+  while(step<upto){step++;await play(step-1,true);if(v!==ver)return}
+  if(i>0&&!clock.touched){clock.touched=true;clock.start()}
+  history.replaceState(null,"","#"+(i+1));paint()}
+async function next(){
+  const v=ver;while(playing){S.run.finish();await playing;if(v!==ver)return}
+  if(step<SLIDES[cur].steps.length){const k=step++;const p=playing=play(k).finally(()=>{if(playing===p)playing=null});paint();return p}
+  return open_(cur+1)}
+function prev(){if(step>0)return open_(cur,step-1);if(cur>0)return open_(cur-1,SLIDES[cur-1].steps.length)}
+async function replay(){const k=step;if(!k)return open_(cur);await open_(cur,k-1);return next()}
+function openNotes(){notes=window.open("network-security-study-notes.html","study-notes","width=900,height=900");tell()}
+function tell(){if(notes&&!notes.closed)notes.postMessage({from:"deck",slide:cur+1,step,sec:clock.sec,running:!!clock.from},"*")}
+function paint(){[...track.querySelectorAll("button")].forEach((b,i)=>b.className=i===cur?"now":i<cur?"done":"");tick()}
+function tick(){const s=clock.sec,o=s-total,f=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+  $("clock").textContent=o>0?"+"+f(o):f(s);$("clock").className=(o>=0?"over ":"")+(clock.from?"":"paused");hand.style.left=Math.min(100,s/total*100)+"%";
+  try{sessionStorage.setItem("deckClock",JSON.stringify({ms:s*1000,run:!!clock.from,t:!!clock.touched}))}catch{}
+  tell()}
+function full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+const click=(id,f)=>$(id).onclick=e=>{e.currentTarget.blur();f()};
+click("bPrev",prev);click("bNext",next);click("bReplay",replay);click("bNotes",openNotes);click("bKeys",()=>$("keys").showModal());
+addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||$("keys").open)return;
+  if((e.key===" "||e.key==="Enter")&&document.activeElement.tagName==="BUTTON")return;
+  const k={ArrowRight:next,PageDown:next," ":next,ArrowLeft:prev,PageUp:prev,r:replay,n:openNotes,f:full,h:()=>document.body.classList.toggle("bare"),p:()=>{clock.touched=true;clock.from?clock.stop():clock.start();tick()},0:()=>{const on=!!clock.from;clock.reset();if(on)clock.start();else clock.touched=false;tick()},m:()=>{motion=!motion;open_(cur,step)},"?":()=>$("keys").showModal()}[e.key.length===1?e.key.toLowerCase():e.key];
+  if(k){e.preventDefault();k()}});
+addEventListener("hashchange",()=>{const n=+location.hash.slice(1);if(n&&n-1!==cur)open_(n-1)});
+try{const c=JSON.parse(sessionStorage.getItem("deckClock"));if(c&&c.t){clock.ms=c.ms;clock.touched=true;if(c.run)clock.start()}}catch{}
+setInterval(tick,1000);
+open_(Math.min(SLIDES.length,Math.max(1,+location.hash.slice(1)||1))-1);
+</script>
+</body>
+</html>
